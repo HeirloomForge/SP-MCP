@@ -19,6 +19,7 @@ from mcp.server.session import ServerSession
 from mcp.server.sse import SseServerTransport
 from starlette.applications import Starlette
 from starlette.routing import Route
+from starlette.responses import JSONResponse
 
 
 class SuperProductivityMCPServer:
@@ -354,9 +355,32 @@ class SuperProductivityMCPServer:
 # Create the MCP server instance
 mcp_server = SuperProductivityMCPServer()
 
+# Optional authentication check
+def check_auth(request):
+    """Check Bearer token authentication if configured"""
+    auth_token = os.environ.get("SP_MCP_AUTH_TOKEN")
+    
+    # If no token is configured, allow all requests
+    if not auth_token:
+        return True
+    
+    # Check Authorization header
+    auth_header = request.headers.get("Authorization", "")
+    if auth_header.startswith("Bearer "):
+        provided_token = auth_header[7:]  # Remove "Bearer " prefix
+        return provided_token == auth_token
+    
+    return False
+
+
 # Create the SSE handler endpoint
 async def handle_sse(request):
     """Handle SSE requests for MCP protocol"""
+    # Check authentication
+    if not check_auth(request):
+        logging.warning("Unauthorized access attempt")
+        return JSONResponse({"error": "Unauthorized"}, status_code=401)
+    
     logging.info("SSE connection established")
     
     # Create the SSE transport
@@ -380,11 +404,20 @@ async def handle_sse(request):
     return sse.response
 
 
+# Health check endpoint
+async def handle_health(request):
+    """Health check endpoint"""
+    if not check_auth(request):
+        return JSONResponse({"error": "Unauthorized"}, status_code=401)
+    
+    return JSONResponse({"status": "healthy", "authenticated": bool(os.environ.get("SP_MCP_AUTH_TOKEN"))})
+
+
 # Create the Starlette app
 app = Starlette(
     routes=[
         Route("/sse", endpoint=handle_sse, methods=["GET"]),
-        Route("/health", endpoint=lambda request: {"status": "healthy"}, methods=["GET"])
+        Route("/health", endpoint=handle_health, methods=["GET"])
     ]
 )
 

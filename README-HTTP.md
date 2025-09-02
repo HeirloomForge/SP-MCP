@@ -24,13 +24,19 @@ Both modes use the same file-based communication with the Super Productivity plu
 
 ### 2. Configuration
 
-Copy `.env.example` to `.env` and customize:
+Clone the repository and set up configuration:
 ```bash
+git clone https://github.com/organicmoron/SP-MCP.git
+cd SP-MCP
+git checkout n8n-http-integration
+
+# Copy and edit environment configuration
 cp .env.example .env
 # Edit .env with your settings:
 # - SP_DATA_PATH: Your Windows AppData path
 # - DOCKER_IMAGE: Your Docker image (default: sp-mcp:latest)
 # - DOCKER_NETWORK: Your Docker network (default: bridge)
+# - SP_MCP_AUTH_TOKEN: Optional Bearer token for authentication
 ```
 
 ### 3. Running the Server
