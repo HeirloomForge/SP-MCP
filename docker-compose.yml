@@ -1,0 +1,25 @@
+version: '3.8'
+
+services:
+  sp-mcp:
+    image: ${DOCKER_IMAGE:-sp-mcp:latest}
+    build: .
+    container_name: sp-mcp
+    ports:
+      - "${SP_MCP_PORT:-8080}:8080"
+    volumes:
+      # Map to Windows AppData directory where Super Productivity plugin writes files
+      - ${SP_DATA_PATH}:/data/super-productivity-mcp
+    environment:
+      - SP_MCP_DATA_DIR=/data
+      - SP_MCP_HOST=0.0.0.0
+      - SP_MCP_PORT=8080
+    restart: unless-stopped
+    networks:
+      - ${DOCKER_NETWORK:-bridge}
+
+networks:
+  bridge:
+    external: false
+  n8n-supabase-network:
+    external: true

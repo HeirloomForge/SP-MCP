@@ -1,0 +1,6 @@
+.env
+.claude
+claude.md
+CLAUDE.md
+DEPLOYMENT.md
+docker-compose.override.yml
