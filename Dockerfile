@@ -3,11 +3,11 @@ FROM python:3.11-slim
 WORKDIR /app
 
 # Install dependencies
-COPY requirements-http.txt .
-RUN pip install --no-cache-dir -r requirements-http.txt
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
 
 # Copy the server
-COPY mcp_server_streamable.py .
+COPY sp_mcp_server.py .
 
 # Create data directory (will be overridden by volume mount)
 RUN mkdir -p /data/super-productivity-mcp/plugin_commands /data/super-productivity-mcp/plugin_responses
@@ -21,4 +21,4 @@ ENV SP_MCP_PORT=8080
 EXPOSE 8080
 
 # Run the server
-CMD ["python", "mcp_server_streamable.py"]
+CMD ["python", "sp_mcp_server.py"]
