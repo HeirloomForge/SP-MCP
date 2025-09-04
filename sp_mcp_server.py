@@ -147,80 +147,174 @@ async def list_tools() -> List[types.Tool]:
     return [
         types.Tool(
             name="create_task",
-            description="Create a new task in Super Productivity",
+            description="Create a new task in Super Productivity. When users provide natural language with time/date references, convert them to Super Productivity syntax in the title field.",
             inputSchema={
                 "type": "object",
                 "properties": {
-                    "title": {"type": "string", "description": "Task title"},
-                    "notes": {"type": "string", "description": "Task notes"},
-                    "time_estimate": {"type": "number", "description": "Time estimate in ms"},
-                    "project_id": {"type": "string", "description": "Project ID"},
-                    "parent_id": {"type": "string", "description": "Parent task ID"}
+                    "title": {
+                        "type": "string",
+                        "description": "Task title with Super Productivity syntax. Convert natural language time/date references to @syntax using days/weeks/months from TODAY (e.g., 'tomorrow' -> '@1days', 'Friday at 3pm' -> '@fri 3pm', 'next week' -> '@7days', 'push back a week' -> '@14days' if task was already a week out). Use @Xdays, @Yweeks, or @Zmonths where X/Y/Z is the number from today. Add #tags for urgency/priority and +projects as needed."
+                    },
+                    "notes": {
+                        "type": "string",
+                        "description": "Task notes/description"
+                    },
+                    "project_id": {
+                        "type": "string",
+                        "description": "Project ID to assign task to"
+                    },
+                    "parent_id": {
+                        "type": "string",
+                        "description": "Parent task ID for subtasks"
+                    }
                 },
                 "required": ["title"]
             }
         ),
         types.Tool(
             name="get_tasks",
-            description="Get all tasks",
-            inputSchema={"type": "object", "properties": {}}
-        ),
-        types.Tool(
-            name="update_task",
-            description="Update a task",
+            description="Get all tasks from Super Productivity",
             inputSchema={
                 "type": "object",
                 "properties": {
-                    "task_id": {"type": "string"},
-                    "title": {"type": "string"},
-                    "notes": {"type": "string"},
-                    "time_estimate": {"type": "number"},
-                    "is_done": {"type": "boolean"}
+                    "include_done": {
+                        "type": "boolean",
+                        "description": "Include completed tasks",
+                        "default": True
+                    }
+                }
+            }
+        ),
+        types.Tool(
+            name="update_task",
+            description="Update an existing task. When users provide natural language with time/date references, convert them to Super Productivity syntax in the title field.",
+            inputSchema={
+                "type": "object",
+                "properties": {
+                    "task_id": {
+                        "type": "string",
+                        "description": "Task ID to update"
+                    },
+                    "title": {
+                        "type": "string",
+                        "description": "New task title with Super Productivity syntax. Convert natural language time/date references to @syntax using days/weeks/months from TODAY (e.g., 'push back a week' -> '@14days' if task was already a week out, 'move to next Friday' -> '@5days' if next Friday is 5 days from today, 'reschedule for tomorrow' -> '@1days'). Use @Xdays, @Yweeks, or @Zmonths where X/Y/Z is the number from today. Add #tags for urgency/priority and +projects as needed."
+                    },
+                    "notes": {
+                        "type": "string",
+                        "description": "New task notes"
+                    },
+                    "is_done": {
+                        "type": "boolean",
+                        "description": "Mark task as done/undone"
+                    },
+                    "time_estimate": {
+                        "type": "integer",
+                        "description": "Time estimate in milliseconds"
+                    },
+                    "time_spent": {
+                        "type": "integer",
+                        "description": "Time spent in milliseconds"
+                    }
                 },
                 "required": ["task_id"]
             }
         ),
         types.Tool(
-            name="complete_task",
-            description="Complete a task",
+            name="complete_and_archive_task",
+            description="Complete a task (mark as done) in Super Productivity - NOTE: True deletion is not supported",
             inputSchema={
                 "type": "object",
-                "properties": {"task_id": {"type": "string"}},
+                "properties": {
+                    "task_id": {
+                        "type": "string",
+                        "description": "Task ID to complete"
+                    }
+                },
                 "required": ["task_id"]
             }
         ),
         types.Tool(
             name="get_projects",
-            description="Get all projects",
-            inputSchema={"type": "object", "properties": {}}
+            description="Get all projects from Super Productivity",
+            inputSchema={
+                "type": "object",
+                "properties": {}
+            }
         ),
         types.Tool(
             name="create_project",
-            description="Create a project",
+            description="Create a new project",
             inputSchema={
                 "type": "object",
                 "properties": {
-                    "title": {"type": "string"},
-                    "description": {"type": "string"}
+                    "title": {
+                        "type": "string",
+                        "description": "Project title"
+                    },
+                    "description": {
+                        "type": "string",
+                        "description": "Project description"
+                    },
+                    "color": {
+                        "type": "string",
+                        "description": "Project color (hex code)"
+                    }
                 },
                 "required": ["title"]
             }
         ),
         types.Tool(
             name="get_tags",
-            description="Get all tags",
-            inputSchema={"type": "object", "properties": {}}
+            description="Get all tags from Super Productivity",
+            inputSchema={
+                "type": "object",
+                "properties": {}
+            }
         ),
         types.Tool(
             name="create_tag",
-            description="Create a tag",
+            description="Create a new tag",
             inputSchema={
                 "type": "object",
                 "properties": {
-                    "title": {"type": "string"},
-                    "color": {"type": "string"}
+                    "title": {
+                        "type": "string",
+                        "description": "Tag title"
+                    },
+                    "color": {
+                        "type": "string",
+                        "description": "Tag color (hex code)"
+                    }
                 },
                 "required": ["title"]
+            }
+        ),
+        types.Tool(
+            name="show_notification",
+            description="Show a notification in Super Productivity",
+            inputSchema={
+                "type": "object",
+                "properties": {
+                    "message": {
+                        "type": "string",
+                        "description": "Notification message"
+                    },
+                    "type": {
+                        "type": "string",
+                        "enum": ["success", "info", "warning", "error"],
+                        "description": "Notification type",
+                        "default": "info"
+                    }
+                },
+                "required": ["message"]
+            }
+        ),
+        types.Tool(
+            name="debug_directories",
+            description="Debug the communication directories and show their status",
+            inputSchema={
+                "type": "object",
+                "properties": {}
             }
         )
     ]
@@ -236,58 +330,82 @@ async def call_tool(name: str, arguments: dict) -> list:
             task_data = {
                 "title": arguments.get("title", ""),
                 "notes": arguments.get("notes", ""),
-                "timeEstimate": arguments.get("time_estimate", 0),
                 "projectId": arguments.get("project_id"),
                 "parentId": arguments.get("parent_id"),
-                "tagIds": []
+                "tagIds": [] 
             }
             result = await bridge.send_command("addTask", data=task_data)
-            
+
         elif name == "get_tasks":
+            # The original mcp_server doesn't pass any args to get_tasks
             result = await bridge.send_command("getTasks")
-            
+
         elif name == "update_task":
             task_id = arguments.get("task_id")
             if not task_id:
-                result = {"success": False, "error": "task_id required"}
+                result = {"success": False, "error": "task_id is required"}
             else:
                 updates = {}
                 if "title" in arguments:
                     updates["title"] = arguments["title"]
                 if "notes" in arguments:
                     updates["notes"] = arguments["notes"]
-                if "time_estimate" in arguments:
-                    updates["timeEstimate"] = arguments["time_estimate"]
                 if "is_done" in arguments:
                     updates["isDone"] = arguments["is_done"]
+                    if arguments["is_done"]:
+                        updates["doneOn"] = asyncio.get_event_loop().time() * 1000
+                    else:
+                        updates["doneOn"] = None
+                if "time_estimate" in arguments:
+                    updates["timeEstimate"] = arguments["time_estimate"]
+                if "time_spent" in arguments:
+                    updates["timeSpent"] = arguments["time_spent"]
                 result = await bridge.send_command("updateTask", taskId=task_id, data=updates)
-                
-        elif name == "complete_task":
+
+        elif name == "complete_and_archive_task":
             task_id = arguments.get("task_id")
             if not task_id:
-                result = {"success": False, "error": "task_id required"}
+                result = {"success": False, "error": "task_id is required"}
             else:
-                result = await bridge.send_command("completeTask", taskId=task_id)
-                
+                # Using "setTaskDone" as per mcp_server.py
+                result = await bridge.send_command("setTaskDone", taskId=task_id)
+
         elif name == "get_projects":
-            result = await bridge.send_command("getProjects")
-            
+            result = await bridge.send_command("getAllProjects")
+
         elif name == "create_project":
             project_data = {
                 "title": arguments.get("title", ""),
-                "description": arguments.get("description", "")
+                "description": arguments.get("description", ""),
+                "color": arguments.get("color", "#2196F3")
             }
-            result = await bridge.send_command("createProject", data=project_data)
-            
+            result = await bridge.send_command("addProject", data=project_data)
+
         elif name == "get_tags":
-            result = await bridge.send_command("getTags")
-            
+            result = await bridge.send_command("getAllTags")
+
         elif name == "create_tag":
             tag_data = {
                 "title": arguments.get("title", ""),
-                "color": arguments.get("color")
+                "color": arguments.get("color", "#FF9800")
             }
-            result = await bridge.send_command("createTag", data=tag_data)
+            result = await bridge.send_command("addTag", data=tag_data)
+
+        elif name == "show_notification":
+            result = await bridge.send_command("showSnack", message=arguments.get("message", ""))
+
+        elif name == "debug_directories":
+            result = {
+                "success": True,
+                "base_directory": str(bridge.base_dir),
+                "command_directory": str(bridge.command_dir),
+                "response_directory": str(bridge.response_dir),
+                "directories_exist": {
+                    "base": bridge.base_dir.exists(),
+                    "commands": bridge.command_dir.exists(),
+                    "responses": bridge.response_dir.exists()
+                }
+            }
         else:
             result = {"error": f"Unknown tool: {name}"}
         
